@@ -1,0 +1,17 @@
+onboarding = false
+
+[theme]
+name = "catppuccin"
+auto_switch = false
+
+[remote]
+manage_ssh_config = true
+
+[keys]
+prefix = ["ctrl+b", "ctrl+a"]
+
+[ui.toast]
+delivery = "herdr"
+
+[ui]
+status_indicators = "symbols"

@@ -19,3 +19,6 @@ window-padding-y = 5
 background-opacity = 0.98
 
 keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# Per-OS settings: bootstrap.sh links os.conf to macos.conf on a Mac (the ? makes it optional)
+config-file = ?os.conf

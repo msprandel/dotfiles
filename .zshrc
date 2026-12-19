@@ -19,6 +19,14 @@ if [[ $DOTFILES_PROMPT == powerlevel10k && -r "${XDG_CACHE_HOME:-$HOME/.cache}/p
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# Homebrew (macOS): first, so everything below finds the tools it installed
+if [[ $OSTYPE == darwin* ]]; then
+  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [[ -x $_brew ]] && { eval "$($_brew shellenv)"; break }
+  done
+  unset _brew
+fi
+
 # Set the directory we want to store zinit and plugins
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 
@@ -87,14 +95,28 @@ setopt promptsubst         # enable command substitution in prompt
 #######################################################
 # Environment Variables
 #######################################################
-# export EDITOR=nvim
-# export VISUAL=nvim
-export EDITOR=nvim visudo
-export VISUAL=nvim visudo
-export SUDO_EDITOR=nvim
-export FCEDIT=nvim
-export TERMINAL=alacritty
-export BROWSER=com.brave.Browser
+# Editor: vscode (default), neovim or both (Neovim installed too, VS Code is the default editor).
+# bootstrap.sh saves your choice here; change it any time:  echo neovim > ~/.local/state/dotfiles/editor
+DOTFILES_EDITOR=vscode
+[[ -r "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/editor" ]] && DOTFILES_EDITOR=$(<"${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/editor")
+# VS Code can't open a window over plain SSH (its own remote terminal can), so use a terminal editor there
+if [[ $DOTFILES_EDITOR != neovim && ( -z $SSH_CONNECTION || $TERM_PROGRAM == vscode ) ]] && (( $+commands[code] )); then
+	export EDITOR='code --wait'  # --wait: git, sudoedit… continue when you close the tab
+elif (( $+commands[nvim] )); then
+	export EDITOR=nvim
+elif (( $+commands[vim] )); then
+	export EDITOR=vim
+else
+	export EDITOR=vi
+fi
+export VISUAL=$EDITOR SUDO_EDITOR=$EDITOR FCEDIT=$EDITOR
+
+if [[ $OSTYPE == darwin* ]]; then
+	export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml"  # lazygit looks in ~/Library on macOS
+else
+	export TERMINAL=alacritty
+	export BROWSER=com.brave.Browser
+fi
 if [[ -x "$(command -v bat)" ]]; then
 	export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 	export PAGER=bat
@@ -302,9 +324,16 @@ function runfree() {
 	"$@" > /dev/null 2>&1 & disown
 }
 
+# Open files in the default editor
+function edit() {
+	${=EDITOR} "$@"
+}
+
 # Copy file with a progress bar
 function cpp() {
-	if [[ -x "$(command -v rsync)" ]]; then
+	if [[ $OSTYPE == darwin* ]]; then
+		rsync -ah --progress "${1}" "${2}"  # Apple's rsync has no --info
+	elif [[ -x "$(command -v rsync)" ]]; then
 		# rsync -avh --progress "${1}" "${2}"
 		rsync -ah --info=progress2 "${1}" "${2}"
 	else
